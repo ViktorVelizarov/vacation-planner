@@ -20,38 +20,7 @@ Not included yet: password reset and payments
 
 ## Architecture
 
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 300, "nodeSpacing": 40, "rankSpacing": 70}}}%%
-flowchart TB
-    traveler["<b>Traveler</b><br/>[Person]<br/><br/>Plans a trip and reads the day-by-day itinerary"]
-
-    subgraph app["Vacation Buddy<br/>[Software System]"]
-        web["<b>Web app</b><br/>[Container: Nuxt 3, Vue 3, Tailwind CSS, shadcn-vue]<br/><br/>Trip form, sign-in pages, itinerary with day cards and a map"]
-        api["<b>API</b><br/>[Container: Nuxt server routes (Nitro), Node 24 on Vercel]<br/><br/>Drafts plans, looks up destinations, runs accounts and sessions"]
-        redis[("<b>Account store</b><br/>[Container: Upstash Redis]<br/><br/>Accounts, email links, free-plan counts, drafted plans, rate limits")]
-    end
-
-    mapbox["<b>Mapbox</b><br/>[Software System]<br/><br/>Map tiles and walking routes"]
-    openai["<b>OpenAI</b><br/>[Software System]<br/><br/>gpt-4o drafts the itinerary"]
-    terra["<b>Tripadvisor Terra</b><br/>[Software System]<br/><br/>Photos and descriptions"]
-    mail["<b>Brevo or Resend</b><br/>[Software System]<br/><br/>Emails the confirmation link to the traveler"]
-
-    traveler -- "Plans trips, signs in<br/>[HTTPS]" --> web
-    web -- "Calls /api/*<br/>[JSON, session cookie]" --> api
-    web -- "Draws the map and routes<br/>[Mapbox GL JS, Directions API]" --> mapbox
-    api -- "Reads and writes<br/>[REST]" --> redis
-    api -- "Asks for a plan<br/>[HTTPS]" --> openai
-    api -- "Looks up places<br/>[HTTPS]" --> terra
-    api -- "Sends confirmation emails<br/>[HTTPS]" --> mail
-
-    classDef person fill:#08427b,stroke:#052e56,color:#fff
-    classDef container fill:#438dd5,stroke:#2e6295,color:#fff
-    classDef external fill:#999999,stroke:#6b6b6b,color:#fff
-    class traveler person
-    class web,api,redis container
-    class mapbox,openai,terra,mail external
-    style app fill:none,stroke:#888,stroke-dasharray:6 4
-```
+![C4 container diagram: the traveler uses the web app, which calls the API and draws maps with Mapbox; the API stores accounts in Upstash Redis and calls OpenAI, Tripadvisor Terra, and Brevo or Resend](documentation/architecture.png)
 
 ## Prerequisites
 
