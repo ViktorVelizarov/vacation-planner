@@ -1,5 +1,7 @@
 # Vacation Buddy
 
+Nuxt 3, Vue 3, Nitro, Node.js 24, Tailwind CSS, shadcn-vue, OpenAI (gpt-4o), Mapbox GL JS, Tripadvisor Terra API, Upstash Redis, Brevo or Resend, Vercel
+
 A web application that plans your vacation. Enter a destination, your dates, what you like and how many people are going, and an OpenAI model drafts a day-by-day itinerary with places to see and places to eat. Every day is also drawn on a Mapbox map with numbered stops and a walking route. Accounts are stored in Upstash Redis and need a confirmed email address.
 
 <img width="1917" height="903" alt="image" src="https://github.com/user-attachments/assets/dc553944-b29a-490c-8d55-a3eb92b0d68c" />
