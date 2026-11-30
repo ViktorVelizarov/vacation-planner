@@ -11,13 +11,12 @@ A web application that plans your vacation. Enter a destination, your dates, wha
 - Collapsible day cards: the first day opens, "Expand all" opens the rest
 - Interactive Mapbox map with numbered stops per day, a walking route between them, and a popup with a photo and description for each stop
 - Destination photo and description from the Tripadvisor Terra API
-- Accounts with email confirmation (Brevo or Resend), a sealed-cookie session and scrypt-hashed passwords
-- 5 free plans per account; a plan already drafted for the same trip is shown again for 24 hours without using one
-- Rate limits on sign-in, sign-up and confirmation emails
-- Nothing saved on your machine: accounts live in Upstash Redis, in development too
-- Ready to deploy on Vercel
+- Accounts with email confirmation
+- 5 free plans per account
+- Accounts live in Upstash Redis
+- Deployed on Vercel
 
-Not included yet: password reset and payments (the paid plans on the home page are marked "Coming soon").
+Not included yet: password reset and payments
 
 ## Architecture
 
@@ -30,11 +29,11 @@ A single [Nuxt 3](https://nuxt.com) project (Vue 3 + Nitro) holds both the websi
 
 **How a plan is made.** The trip form sends its answers to `/itinerary`. That page calls `GET /api/GetItinerary` (the model drafts the plan) and `GET /api/GetLocationByName` (Tripadvisor photo and description), reads the reply with `utils/itinerary.js`, and shows one card per day and the map.
 
-**Accounts.** The trip form, the itinerary page and every `/api` route except `/api/auth/*` are closed to visitors who are not signed in. Both "Try a demo" and the nav's **Sign in** button lead to `/sign-in`, which also has the **Create account** tab.
+**Accounts.** The trip form, the itinerary page, and every `/api` route except `/api/auth/*` are closed to visitors who are not signed in. Both "Try a demo" and the nav's **Sign in** button lead to `/sign-in`, which also has the **Create account** tab.
 
-An account only works once its email address is confirmed. Creating one emails a link; opening it shows a **Confirm email** button, and pressing that confirms the address, signs the visitor in and opens the trip form. (The button is deliberate: mail programs and security scanners open links to check them, so opening a link never confirms anything by itself.) A link works once and expires after 24 hours. The *Check your inbox* page can send another (one a minute, five an hour per address), and signing in to an account that was never confirmed sends a fresh one. Signing up again with an address that was never confirmed replaces the first sign-up, and sign-ups nobody confirms are deleted after 7 days.
+An account only works once its email address is confirmed. Creating one emails a link; opening it shows a **Confirm email** button, and pressing that confirms the address, signs the visitor in and opens the trip form. A link works once and expires after 24 hours.
 
-**Free plans.** Every account can have **5 plans** drafted for free (`FREE_TRIPS` in `utils/limits.js`). The count lives in Upstash with the account and is enforced by `/api/GetItinerary`. A failed draft gives its trip back, and a plan already drafted for the same trip in the last 24 hours is shown again without using one. When the 5 are used up, the itinerary page says so and points to the plans on the home page.
+**Free plans.** Every account can have **5 plans** drafted for free (`FREE_TRIPS` in `utils/limits.js`). The count lives in Upstash with the account and is enforced by `/api/GetItinerary`. A failed draft gives its trip back.
 
 ## Prerequisites
 
@@ -77,8 +76,6 @@ An account only works once its email address is confirmed. Creating one emails a
    - **Mapbox.** Create a public token (it starts with `pk.`) and set `NUXT_PUBLIC_MAPBOX_TOKEN`. It is sent to the browser, so restrict it to your site's addresses in the Mapbox dashboard. Without it the map card says it could not load, and the days still work.
    - **Session secret.** Set `NUXT_SESSION_PASSWORD` to a long random string: `openssl rand -base64 32`.
 
-Nothing about accounts is ever saved on your machine, so the account settings are required locally as well as on Vercel. When one is missing, sign-up answers "Accounts are not available right now" and the server log names the setting.
-
 ## Development
 
 Start the dev server:
@@ -86,12 +83,9 @@ Start the dev server:
 ```bash
 npm run dev
 ```
-
 Open http://localhost:3000. Restart the server after editing `.env`.
 
-- `OPENAI_API_KEY` has to be set even to start the dev server, because the plan route creates its OpenAI client when the server starts.
 - Every plan you draft while developing calls OpenAI with your key and counts against your account's 5 free plans. To lift the limit for yourself, list your address in `UNLIMITED_TRIP_EMAILS`.
-- On your machine the confirmation link points at the `localhost` address you opened the page on.
 
 ## Environment Variables
 
