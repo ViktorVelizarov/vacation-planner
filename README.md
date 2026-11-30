@@ -11,13 +11,12 @@ A web application that plans your vacation. Enter a destination, your dates, wha
 - Collapsible day cards: the first day opens, "Expand all" opens the rest
 - Interactive Mapbox map with numbered stops per day, a walking route between them, and a popup with a photo and description for each stop
 - Destination photo and description from the Tripadvisor Terra API
-- Accounts with email confirmation (Brevo or Resend), a sealed-cookie session and scrypt-hashed passwords
-- 5 free plans per account; a plan already drafted for the same trip is shown again for 24 hours without using one
-- Rate limits on sign-in, sign-up and confirmation emails
-- Nothing saved on your machine: accounts live in Upstash Redis, in development too
-- Ready to deploy on Vercel
+- Accounts with email confirmation
+- 5 free plans per account
+- Accounts live in Upstash Redis
+- Deployed on Vercel
 
-Not included yet: password reset and payments (the paid plans on the home page are marked "Coming soon").
+Not included yet: password reset and payments
 
 ## Architecture
 
@@ -95,8 +94,6 @@ flowchart TB
    - **Mapbox.** Create a public token (it starts with `pk.`) and set `NUXT_PUBLIC_MAPBOX_TOKEN`. It is sent to the browser, so restrict it to your site's addresses in the Mapbox dashboard. Without it the map card says it could not load, and the days still work.
    - **Session secret.** Set `NUXT_SESSION_PASSWORD` to a long random string: `openssl rand -base64 32`.
 
-Nothing about accounts is ever saved on your machine, so the account settings are required locally as well as on Vercel. When one is missing, sign-up answers "Accounts are not available right now" and the server log names the setting.
-
 ## Development
 
 Start the dev server:
@@ -104,28 +101,9 @@ Start the dev server:
 ```bash
 npm run dev
 ```
-
 Open http://localhost:3000. Restart the server after editing `.env`.
 
-- `OPENAI_API_KEY` has to be set even to start the dev server, because the plan route creates its OpenAI client when the server starts.
 - Every plan you draft while developing calls OpenAI with your key and counts against your account's 5 free plans. To lift the limit for yourself, list your address in `UNLIMITED_TRIP_EMAILS`.
-- On your machine the confirmation link points at the `localhost` address you opened the page on.
-
-## Deployment
-
-The app deploys to Vercel with no extra configuration: Vercel detects Nuxt and builds it with `nuxt build`. The Vercel settings live in `nuxt.config.js`: the whole app is one function that runs on Node 24 for at most 120 seconds. Drafting a plan takes about 25 seconds for 10 days, and it gives up after 100 seconds and gives the trip back.
-
-1. **Import the project.** In Vercel choose *Add New → Project* and import this repository. Leave the build, install and output settings at their defaults.
-2. **Create the database.** In the project open *Storage*, create an **Upstash → Redis** database and connect it to the project. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`; check the names under *Settings → Environment Variables*. Pick a region near your function region (*Settings → Functions*), because each sign-in makes several Redis round trips.
-3. **Add the other variables** from the table below under *Settings → Environment Variables*. Use a different `NUXT_SESSION_PASSWORD` for Production and Preview. Variables only apply to new deployments, so redeploy after adding them. If you deploy first, the site loads but sign-up says "Accounts are not available right now", and the Vercel logs name what is missing.
-4. **Verify your email sender** (the `AUTH_EMAIL_FROM` address in Brevo, or the domain in Resend), and add your `https://<project>.vercel.app` address (and your own domain, if you add one) to the Mapbox token's URL restrictions.
-5. **Test on the production URL:** sign up, open the emailed link, confirm, and plan a trip. Preview deployments are behind Vercel's login by default, so a confirmation link sent from a preview only opens for you while you are signed in to Vercel.
-
-**Where the emailed link points.** It is never taken from the request's `Host` header, because anyone can post a sign-up with a made-up one. On Vercel it is the project's production domain (production) or the deployment's own address (previews), which needs Vercel's system environment variables to be exposed (the default). On your machine it is the address you opened the page on, and only `localhost` or `127.0.0.1` count. Anywhere else, or to force a custom domain, set `AUTH_BASE_URL`; without it the sign-up fails and the server log names the setting.
-
-**Other hosts.** Build with `npm run build` and run `node .output/server/index.mjs` on Node 24 with the same environment variables. Put it behind HTTPS with a proxy that sends `X-Forwarded-Proto`, and set `AUTH_BASE_URL` to the public address.
-
-Vercel's Hobby plan is for non-commercial use, so once you start charging for plans you would move to Pro.
 
 ## Environment Variables
 
@@ -167,15 +145,3 @@ vacation-planner/
 ├── .env.example         # every setting the app reads
 └── README.md
 ```
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Create a Pull Request
-
-## License
-
-This project does not have a license yet. Add a `LICENSE` file (for example MIT) and update this section.
