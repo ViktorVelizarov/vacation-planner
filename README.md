@@ -21,20 +21,38 @@ Not included yet: password reset and payments (the paid plans on the home page a
 
 ## Architecture
 
-A single [Nuxt 3](https://nuxt.com) project (Vue 3 + Nitro) holds both the website and its API.
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 300, "nodeSpacing": 40, "rankSpacing": 70}}}%%
+flowchart TB
+    traveler["<b>Traveler</b><br/>[Person]<br/><br/>Plans a trip and reads the day-by-day itinerary"]
 
-- `pages/`, `components/`, `layouts/`, `composables/`, `middleware/` — the Vue front end, with file-based routing. Styled with Tailwind CSS and shadcn-vue (radix-vue) components.
-- `server/` — the API (Nitro server routes): plans, destination lookup, accounts, and the code behind them (sessions, passwords, the Upstash store, email sending).
-- `utils/` — shared page copy, limits, and the parser that turns the model's reply into days and map stops.
-- External services: OpenAI (itineraries), Tripadvisor Terra (photos and descriptions), Mapbox (map and walking routes), Upstash Redis (accounts), Brevo or Resend (confirmation emails).
+    subgraph app["Vacation Buddy<br/>[Software System]"]
+        web["<b>Web app</b><br/>[Container: Nuxt 3, Vue 3, Tailwind CSS, shadcn-vue]<br/><br/>Trip form, sign-in pages, itinerary with day cards and a map"]
+        api["<b>API</b><br/>[Container: Nuxt server routes (Nitro), Node 24 on Vercel]<br/><br/>Drafts plans, looks up destinations, runs accounts and sessions"]
+        redis[("<b>Account store</b><br/>[Container: Upstash Redis]<br/><br/>Accounts, email links, free-plan counts, drafted plans, rate limits")]
+    end
 
-**How a plan is made.** The trip form sends its answers to `/itinerary`. That page calls `GET /api/GetItinerary` (the model drafts the plan) and `GET /api/GetLocationByName` (Tripadvisor photo and description), reads the reply with `utils/itinerary.js`, and shows one card per day and the map.
+    mapbox["<b>Mapbox</b><br/>[Software System]<br/><br/>Map tiles and walking routes"]
+    openai["<b>OpenAI</b><br/>[Software System]<br/><br/>gpt-4o drafts the itinerary"]
+    terra["<b>Tripadvisor Terra</b><br/>[Software System]<br/><br/>Photos and descriptions"]
+    mail["<b>Brevo or Resend</b><br/>[Software System]<br/><br/>Emails the confirmation link to the traveler"]
 
-**Accounts.** The trip form, the itinerary page and every `/api` route except `/api/auth/*` are closed to visitors who are not signed in. Both "Try a demo" and the nav's **Sign in** button lead to `/sign-in`, which also has the **Create account** tab.
+    traveler -- "Plans trips, signs in<br/>[HTTPS]" --> web
+    web -- "Calls /api/*<br/>[JSON, session cookie]" --> api
+    web -- "Draws the map and routes<br/>[Mapbox GL JS, Directions API]" --> mapbox
+    api -- "Reads and writes<br/>[REST]" --> redis
+    api -- "Asks for a plan<br/>[HTTPS]" --> openai
+    api -- "Looks up places<br/>[HTTPS]" --> terra
+    api -- "Sends confirmation emails<br/>[HTTPS]" --> mail
 
-An account only works once its email address is confirmed. Creating one emails a link; opening it shows a **Confirm email** button, and pressing that confirms the address, signs the visitor in and opens the trip form. (The button is deliberate: mail programs and security scanners open links to check them, so opening a link never confirms anything by itself.) A link works once and expires after 24 hours. The *Check your inbox* page can send another (one a minute, five an hour per address), and signing in to an account that was never confirmed sends a fresh one. Signing up again with an address that was never confirmed replaces the first sign-up, and sign-ups nobody confirms are deleted after 7 days.
-
-**Free plans.** Every account can have **5 plans** drafted for free (`FREE_TRIPS` in `utils/limits.js`). The count lives in Upstash with the account and is enforced by `/api/GetItinerary`. A failed draft gives its trip back, and a plan already drafted for the same trip in the last 24 hours is shown again without using one. When the 5 are used up, the itinerary page says so and points to the plans on the home page.
+    classDef person fill:#08427b,stroke:#052e56,color:#fff
+    classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+    classDef external fill:#999999,stroke:#6b6b6b,color:#fff
+    class traveler person
+    class web,api,redis container
+    class mapbox,openai,terra,mail external
+    style app fill:none,stroke:#888,stroke-dasharray:6 4
+```
 
 ## Prerequisites
 
